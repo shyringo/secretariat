@@ -1,0 +1,27 @@
+{
+  "name": "secretariat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A standing organization with exactly one decision-maker: board + event queue + clock, zero dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "secretariat": "scripts/secretariat.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "init": "node scripts/init.mjs",
+    "tick": "node scripts/tick.mjs",
+    "test": "node test/smoke.mjs"
+  },
+  "files": [
+    "core",
+    "scripts",
+    "docs",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ]
+}

@@ -1,0 +1,31 @@
+# 运行态数据：永远不进仓库
+state/
+dispatches/
+artifacts/
+secretaries/
+sessions/
+decisions/
+*.partial.md
+*.partial-at-timeout.md
+
+# 渲染产物（含真实内容）
+BOARD.md
+board.html
+
+# 凭据
+.env
+.env.*
+*.key
+*.pem
+cookies*
+
+# 备份与临时
+*.bak
+*.tmp
+*.tmp-*
+*~
+
+# 依赖与系统
+node_modules/
+.DS_Store
+Thumbs.db

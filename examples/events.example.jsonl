@@ -1,0 +1,4 @@
+{"id":"evt-example-1","ts":"2026-01-01T09:40:00.000Z","from":"worker","type":"task.progress","level":"info","taskId":"A1.1","summary":"阶段 1/3 完成：合并了 12 条重复结论","meta":{"stage":"1/3"},"evidence":["artifacts/2026-01-01/merge.md"]}
+{"id":"evt-example-2","ts":"2026-01-01T09:55:00.000Z","from":"worker","type":"task.delivered","level":"info","taskId":"A1.1","summary":"A1.1 交付：12 条重复结论已合并为 5 条","evidence":["artifacts/2026-01-01/merge.md"]}
+{"id":"evt-example-3","ts":"2026-01-01T10:05:00.000Z","from":"worker","type":"task.blocked","level":"warn","taskId":"A1.3","summary":"A1.3 卡住：缺少方法说明所需的原始记录；已试过 docs/ 与 artifacts/ 两处","meta":{"tried":["docs","artifacts"]}}
+{"id":"evt-example-4","ts":"2026-01-01T10:10:00.000Z","from":"secretary","type":"need.decision","level":"warn","taskId":"A1.2","summary":"A1.2 需要用户选择发布范围（三个选项）"}

@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "_comment": "完全虚构的示例板。展示四个状态 + 父子聚合 + 决策卡三要素。复制它作为你的起点。",
+  "tasks": [
+    {
+      "id": "A1",
+      "title": "把散落的调研笔记收成一份可交付的结论",
+      "status": "doing",
+      "note": "父卡状态由子卡聚合，不要手填。",
+      "proof": { "type": "file", "path": "/home/you/.secretariat/state/memory.md", "idleMin": 60 },
+      "createdAt": "2026-01-01T09:00:00.000Z"
+    },
+    {
+      "id": "A1.1",
+      "parent": "A1",
+      "title": "合并重复结论",
+      "status": "doing",
+      "proof": { "type": "process", "pid": 4321 },
+      "createdAt": "2026-01-01T09:10:00.000Z"
+    },
+    {
+      "id": "A1.2",
+      "parent": "A1",
+      "title": "这份结论要不要对外发布？",
+      "status": "decide",
+      "askYou": "发布 / 只留内部 / 暂存。建议先内部评审。",
+      "note": "这一格冻结，A1.1 照常推进 —— 父卡仍然是 doing。",
+      "createdAt": "2026-01-01T09:20:00.000Z"
+    },
+    { "id": "A1.3", "parent": "A1", "title": "补一页方法说明", "status": "todo", "createdAt": "2026-01-01T09:30:00.000Z" },
+    { "id": "A2", "title": "给一个长期任务写清楚下次要做什么", "status": "todo", "createdAt": "2025-12-20T09:00:00.000Z" },
+    {
+      "id": "A3",
+      "title": "跑通一次最小闭环",
+      "status": "done",
+      "result": "init → render → tick 三步都能在空目录里跑完。",
+      "acceptedAt": "2026-01-01T10:00:00.000Z",
+      "createdAt": "2025-12-30T09:00:00.000Z"
+    }
+  ]
+}
