@@ -2,8 +2,10 @@
 
 > **A standing organization with exactly one decision-maker.**
 > Not an agent framework — an **organization protocol** with a reference implementation.
->
-> **PRE-RELEASE**：本仓库处于预发布状态，未经 owner 审核不得对外发布。
+
+这是一次 **AI 领域的组织形态学实践**：把人类位面的「秘书处」这一现代组织形态，在 AI 位面实现出来。
+它不是"编排多个 agent"，而是**给唯一那个负责判断的 agent 配一个组织**——谁签字、什么算完成、没人叫的时候要不要动。
+已于真实项目持续运行 **三个多月**。
 
 **Secretariat**（秘书处）把"一个人类组织怎么运转"写成可执行的状态机：只有**一个**秘书长负责判断、调度与验收；其余全部是可被派单的执行体；**所有进展只有落进同一块任务板才算发生**。
 
@@ -15,6 +17,8 @@
 - **没人叫的时候**要不要动？（要，但不是靠加钟）
 
 ---
+
+姊妹项目 [revo](https://github.com/shyringo/revo) 从同一问题出发，但把"单会话里活到底"作为前提。
 
 ## 30 秒看懂
 
