@@ -36,6 +36,15 @@ export const STRINGS = {
     'flag.running': 'running',
     'flag.delivered': 'awaiting acceptance',
 
+    'search.placeholder': 'Search id / title / note (Enter to search)',
+    'search.clear': 'clear',
+    'filter.all': 'All',
+    'filter.pick': 'Show:',
+    'search.hit': '{n} of {total} cards',
+    'search.none': 'No card matches.',
+    'card.copy': 'Copy id',
+    'card.copied': 'copied',
+
     'empty': 'Nothing here.',
     'clock.notRun': 'Clock: not run yet (node scripts/tick.mjs)',
     'clock.quiet': 'Clock: quiet (nothing to report) · {at}',
@@ -66,6 +75,15 @@ export const STRINGS = {
     'flag.waiting': '等回信',
     'flag.running': '在跑',
     'flag.delivered': '待验收',
+
+    'search.placeholder': '搜 ID / 标题 / 备注（回车即搜）',
+    'search.clear': '清除',
+    'filter.all': '全部',
+    'filter.pick': '筛选：',
+    'search.hit': '{n} / {total} 张',
+    'search.none': '没有匹配的卡。',
+    'card.copy': '复制任务号',
+    'card.copied': '已复制',
 
     'empty': '—',
     'clock.notRun': '钟：尚未运行（node scripts/tick.mjs）',
