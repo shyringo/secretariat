@@ -17,7 +17,7 @@ export const LEVELS = ['info', 'warn', 'urgent'];
 export const TYPES = [
   'task.progress', 'task.delivered', 'task.blocked', 'task.accepted',
   'need.decision', 'dispatch.created', 'dispatch.failed', 'dispatch.timeout',
-  'dispatch.silent', 'clock.wake', 'clock.quiet', 'note',
+  'dispatch.silent', 'clock.wake', 'clock.quiet', 'note', 'task.retired',
 ];
 
 const seenCache = { at: 0, keys: new Set() };
