@@ -7,17 +7,18 @@
 // 这样"交付 ≠ 验收"不是一句口号，而是两个不同的命令、两套不同的校验。
 
 import fs from 'node:fs';
+import path from 'node:path';
 import { P } from './paths.mjs';
 import { ensureDirs } from './paths.mjs';
 import {
-  readBoard, upsertTask, setTaskStatus, setTaskFlags, acceptTask, auditBoard, STATUSES, STATUS_LABEL,
+  readBoard, upsertTask, setTaskStatus, setTaskFlags, acceptTask, auditBoard, checkDeliveredBody, STATUSES, STATUS_LABEL,
 } from './board.mjs';
 import { appendEvent, openEvents, ackEvent, queueStats } from './events.mjs';
 import { saveBoard, renderAll } from './render.mjs';
 import { initHome, homeIsInitialized, readSwitchState } from './scaffold.mjs';
 import { runTick, formatVerdict } from './clock.mjs';
 import { isTaskAlive } from './liveness.mjs';
-import { readJson, nowIso } from './store.mjs';
+import { readJson, writeJson, nowIso } from './store.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] || 'status';
@@ -185,10 +186,14 @@ const handlers = {
 
   audit() {
     needInit();
-    const issues = auditBoard(readBoard());
-    if (!issues.length) return console.log('自检通过：没有发现问题');
-    for (const i of issues) console.log(`${i.id}  ${i.kind}`);
-    console.log(`\n共 ${issues.length} 条`);
+    const board = readBoard();
+    const issues = auditBoard(board);
+    const bodyIssues = checkDeliveredBody(board);
+    const all = [...issues, ...bodyIssues];
+    if (!all.length) return console.log('自检通过：没有发现问题');
+    for (const i of all) console.log(`${i.id}  ${i.kind}`);
+    console.log(`\n共 ${all.length} 条`);
+    if (bodyIssues.length) process.exit(4);
   },
 
   status() {
@@ -242,6 +247,37 @@ const handlers = {
     console.log(`已 ack ${id}`);
   },
 
+  /**
+   * retire："这条不用再看了" —— 一条命令收口。
+   * 与 accept 的区别：accept 是"验收通过"（写 done，留在板上）；
+   * retire 是"作废/并入/不再追踪"，从板上摘掉并归档到 board-archive.json。
+   * 可回滚：归档里有完整 task JSON 和原状态，
+   *   `node -e` 读回去或手工 add 即可恢复（归档文件永不自动删）。
+   */
+  retire(o) {
+    needInit();
+    const id = o._[0];
+    if (!id) die('用法：retire <ID> [--why "并入 M1 / 不做了"]');
+    const board = readBoard();
+    const t = (board.tasks || []).find((x) => x.id === id);
+    if (!t) die(`没有这张卡：${id}`, 3);
+    const kids = (board.tasks || []).filter((x) => x.parent === id);
+    if (kids.length) die(`${id} 还有 ${kids.length} 张子卡（${kids.map((k) => k.id).join(', ')}）；先逐张 retire`);
+    const archiveFile = path.join(P.state, 'board-archive.json');
+    const archive = readJson(archiveFile, { items: [] });
+    archive.items.push({ at: nowIso(), why: o.why || '', task: t, boardUpdatedAt: board.updatedAt });
+    writeJson(archiveFile, archive);
+    board.tasks = board.tasks.filter((x) => x.id !== id);
+    const { issues } = saveBoard(board);
+    appendEvent({
+      type: 'task.retired', level: 'info', from: o.by || 'secretary', taskId: id,
+      summary: `${id} 已作废归档${o.why ? `：${String(o.why).slice(0, 60)}` : ''}`,
+      meta: { title: t.title || '', status: t.status },
+    });
+    console.log(`${id} 已 retire（归档 → ${archiveFile}，可用归档里的 task JSON 恢复）`);
+    if (issues.length) console.log(`自检：${issues.map((i) => i.kind).join(', ')}`);
+  },
+
   help() {
     console.log(`secretariat <command>
 
@@ -253,6 +289,7 @@ const handlers = {
   flag <ID> +blocked -running          打/清标记
   deliver <ID> --summary "..."         执行体交卷（只加 delivered）
   accept  <ID> --result "..."          决策中枢验收（写 done，必须有 result）
+  retire <ID> [--why "..."]           作废归档（从板上摘掉，可回滚）
   render                  重新渲染 BOARD.md 与 board.html
   tick [--dry] [--wake]   跑一轮钟（--wake 才会真的调唤醒命令）
   audit                   板子自检
