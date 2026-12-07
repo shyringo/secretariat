@@ -219,3 +219,27 @@ export function auditBoard(board = readBoard()) {
   }
   return issues;
 }
+
+/**
+ * 交卷必须有正文（M10142 移植）：`delivered` 是一种"我交了"的声明，
+ * 没有正文（brief.detail / result / note 全空）就等于"只说做完了"——
+ * 这正是 agent 系统最常见的撒谎形态，必须在自检里拦下。
+ *
+ * 返回与 auditBoard 同形的 issues：{ id, kind }。
+ */
+export function checkDeliveredBody(board) {
+  const out = [];
+  for (const t of board.tasks || []) {
+    const flags = Array.isArray(t.flags) ? t.flags : [];
+    const delivered = flags.includes('delivered') || (t.status === 'done' && !!t.deliveredAt);
+    if (!delivered) continue;
+    const body = [
+      t.result,
+      t.note,
+      (t.brief && (t.brief.detail || t.brief.niban)) || '',
+      t.deliveredSummary,
+    ].map((x) => String(x == null ? '' : x).trim()).filter(Boolean);
+    if (!body.length) out.push({ id: t.id, kind: 'delivered 但没有正文（不许只说"做完了"）' });
+  }
+  return out;
+}
