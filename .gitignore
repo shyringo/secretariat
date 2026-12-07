@@ -19,6 +19,10 @@ board.html
 *.pem
 cookies*
 
+# 本地冒烟/临时 home（不许进仓库）
+.smoke-home/
+*.bak-*
+
 # 备份与临时
 *.bak
 *.tmp
