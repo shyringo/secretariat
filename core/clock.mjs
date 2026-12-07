@@ -17,7 +17,7 @@ import { P } from './paths.mjs';
 import { readBoard } from './board.mjs';
 import { readEvents, openEvents, appendEvent, writeHeartbeat } from './events.mjs';
 import { isFakeDoing, isTaskAlive } from './liveness.mjs';
-import { readJson, writeJson, nowIso, ageMinutes, sha1 } from './store.mjs';
+import { readJson, writeJson, nowIso, ageMinutes, sha1, withLock } from './store.mjs';
 import { spawnSync } from 'node:child_process';
 
 export const DEFAULTS = {
@@ -127,16 +127,34 @@ export function evaluate({ board, events = [], cooldown = {}, now = Date.now(), 
   };
 }
 
-/** 叫醒 = 调一个外部命令（部署方自己接 agent runtime）。返回是否确认送达。 */
-export function callWake(reason, { cmd = P.wakeCmd, timeoutMs = 120_000 } = {}) {
+/**
+ * 叫醒 = 调一个外部命令（部署方自己接 agent runtime）。返回是否确认送达。
+ *
+ * 防撞车（M10142 移植自生产版）：
+ *   1. **单飞锁**：同一时刻只允许一个叫醒在跑；后来者直接跳过（不排队、不打断）。
+ *   2. **同指纹去重**：同一判决指纹在 minGapMs 内只叫一次（默认 10 分钟）。
+ *   3. 「忙则排队」由部署方在 SECRETARIAT_WAKE_CMD 里决定（例如接 --behavior queue 的命令）；
+ *      本仓库不猜 runtime 的忙闲接口。
+ */
+export function callWake(reason, { cmd = P.wakeCmd, timeoutMs = 120_000, fingerprint = null, minGapMs = 10 * 60_000 } = {}) {
   if (!cmd) return { ok: false, skipped: true, why: '未配置 SECRETARIAT_WAKE_CMD' };
-  const r = spawnSync(cmd, [reason], { shell: true, timeout: timeoutMs, encoding: 'utf8' });
-  return {
-    ok: r.status === 0,
-    status: r.status,
-    signal: r.signal || null,
-    stderr: (r.stderr || '').slice(0, 400),
-  };
+
+  const st = readJson(P.wakeState, {}) || {};
+  if (fingerprint && st.fingerprint === fingerprint && st.lastAt) {
+    const gapMin = ageMinutes(st.lastAt);
+    if (gapMin != null && gapMin * 60_000 < minGapMs) {
+      return { ok: true, skipped: true, why: 'same-fingerprint（' + Math.round(gapMin) + ' 分钟前已叫醒）' };
+    }
+  }
+
+  const run = withLock(P.wakeState + '.lock', () => {
+    const r = spawnSync(cmd, [reason], { shell: true, timeout: timeoutMs, encoding: 'utf8' });
+    const res = { ok: r.status === 0, status: r.status, signal: r.signal || null, stderr: (r.stderr || '').slice(0, 400) };
+    if (res.ok) writeJson(P.wakeState, { lastAt: nowIso(), fingerprint: fingerprint || null, reason: String(reason).slice(0, 200) });
+    return res;
+  }, { dir: P.locks, staleMs: timeoutMs + 60_000 });
+
+  return run || { ok: false, skipped: true, why: '另一个叫醒正在进行（单飞锁），本轮跳过' };
 }
 
 /**
