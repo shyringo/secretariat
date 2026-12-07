@@ -48,6 +48,18 @@ section h2{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:va
 .chip.running{color:#8fc2ff;border-color:#2b3f5a}
 .children{margin-left:14px;border-left:1px dashed var(--line);padding-left:10px}
 .empty{color:var(--dim);font-size:13px;padding:6px 2px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 32px 0}
+#q{flex:1 1 260px;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--fg);padding:9px 12px;font:14px/1.4 inherit}
+#q:focus{outline:none;border-color:var(--dim)}
+#qclr{background:transparent;border:0;color:var(--dim);font-size:12px;cursor:pointer;padding:4px 6px}
+.fbtn{background:var(--panel);border:1px solid var(--line);border-radius:99px;color:var(--dim);padding:5px 12px;font:12px/1.4 inherit;cursor:pointer}
+.fbtn.on{color:var(--fg);border-color:var(--decide)}
+#qhit{color:var(--dim);font-size:12px}
+.card.hidden{display:none!important}
+.card .id{display:flex;align-items:center;gap:8px}
+.tid{font:12px ui-monospace,Consolas,monospace;color:var(--fg);background:#1d222c;border:1px solid var(--line);border-radius:6px;padding:1px 6px;cursor:pointer}
+.tid:hover{border-color:var(--dim)}
+#noresult{color:var(--dim);font-size:14px;padding:24px 32px;display:none}
 footer{color:var(--dim);font-size:12px;padding:0 32px 32px}
 `;
 
@@ -70,8 +82,10 @@ function card(task, childrenOf, lang) {
     ? `<div class="children">${kids.map((k) => card(k, childrenOf, lang)).join('')}</div>`
     : '';
   const title = task.title || t(lang, 'card.untitled');
-  return `<div class="card ${esc(task.status)}">
-    <div class="id">${esc(task.path || task.id)}</div>
+  const hay = [task.id, task.path, task.title, task.note, task.result, task.askYou].filter(Boolean).join(' ').toLowerCase();
+  const tid = String(task.path || task.id);
+  return `<div class="card ${esc(task.status)}" data-status="${esc(task.status)}" data-search="${esc(hay)}">
+    <div class="id"><b class="tid" data-id="${esc(tid)}" title="${esc(t(lang, 'card.copy'))}">${esc(tid)}</b><span>${esc(task.status)}</span></div>
     <div class="title">${esc(title)}</div>
     <div>${flags}</div>${ask}${result}${note}${inner}
   </div>`;
@@ -118,8 +132,17 @@ export function renderHtml(board, meta = {}) {
 <header><h1 data-i18n="doc.title">${esc(t(lang, 'doc.title'))}</h1>
 <button id="langbtn" data-i18n="lang.button" title="${esc(t(lang, 'lang.button.title'))}">${esc(t(lang, 'lang.button'))}</button>
 <div class="sub" data-i18n="header.sub" data-vars="${esc(JSON.stringify({ at: new Date(meta.at || Date.now()).toLocaleString() }))}">${esc(t(lang, 'header.sub', { at: new Date(meta.at || Date.now()).toLocaleString() }))}</div></header>
+<div class="toolbar">
+  <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(t(lang, 'search.placeholder'))}">
+  <button id="qclr" data-i18n="search.clear">${esc(t(lang, 'search.clear'))}</button>
+  <span id="qhit"></span>
+  <span data-i18n="filter.pick">${esc(t(lang, 'filter.pick'))}</span>
+  <button class="fbtn on" data-f="all" data-i18n="filter.all">${esc(t(lang, 'filter.all'))}</button>
+  ${STATUSES.map((x) => `<button class="fbtn" data-f="${x}" data-i18n="col.${x}">${esc(t(lang, `col.${x}`))}</button>`).join('')}
+</div>
 <div class="stats">${stats}</div>
-<main>${cols}</main>
+<main id="cols">${cols}</main>
+<div id="noresult" data-i18n="search.none">${esc(t(lang, 'search.none'))}</div>
 <footer>${clockLine}<br>
 <span data-i18n="footer.statuses">${esc(t(lang, 'footer.statuses'))}</span><br>
 <span data-i18n="footer.acceptance">${esc(t(lang, 'footer.acceptance'))}</span></footer>
@@ -148,8 +171,72 @@ export function renderHtml(board, meta = {}) {
     var btn = document.getElementById('langbtn');
     if (btn && other != null) btn.textContent = other;
     document.title = dict['doc.title'] || document.title;
+    var q2 = document.getElementById('q');
+    if (q2 && dict['search.placeholder']) q2.setAttribute('placeholder', dict['search.placeholder']);
     try { localStorage.setItem(KEY, l); } catch (e) {}
   }
+  // ---------- 搜索 / 筛选（本地过滤 DOM + 记忆） ----------
+  var QKEY = 'secretariat_q', FKEY = 'secretariat_filter';
+  var q = document.getElementById('q'), hit = document.getElementById('qhit'), nores = document.getElementById('noresult');
+  var filter = 'all';
+  function allCards() { return Array.prototype.slice.call(document.querySelectorAll('.card')); }
+  function applyFilter() {
+    var term = (q && q.value || '').trim().toLowerCase();
+    var shown = 0, total = allCards().length;
+    allCards().forEach(function (c) {
+      var okText = !term || (c.getAttribute('data-search') || '').indexOf(term) >= 0;
+      var okStatus = filter === 'all' || c.getAttribute('data-status') === filter;
+      var ok = okText && okStatus;
+      c.classList.toggle('hidden', !ok);
+      if (ok) shown++;
+    });
+    Array.prototype.slice.call(document.querySelectorAll('#cols section')).forEach(function (sec) {
+      var any = sec.querySelector('.card:not(.hidden)');
+      sec.style.display = any ? '' : 'none';
+    });
+    if (hit) hit.textContent = (term || filter !== 'all') ? (shown + ' / ' + total) : '';
+    if (nores) nores.style.display = shown ? 'none' : 'block';
+    try { localStorage.setItem(QKEY, term); localStorage.setItem(FKEY, filter); } catch (e) {}
+  }
+  try {
+    if (q) q.value = localStorage.getItem(QKEY) || '';
+    var lf = localStorage.getItem(FKEY); if (lf) filter = lf;
+  } catch (e) {}
+  Array.prototype.slice.call(document.querySelectorAll('.fbtn')).forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-f') === filter);
+    b.addEventListener('click', function () {
+      filter = b.getAttribute('data-f');
+      Array.prototype.slice.call(document.querySelectorAll('.fbtn')).forEach(function (x) { x.classList.toggle('on', x === b); });
+      applyFilter();
+    });
+  });
+  if (q) {
+    q.addEventListener('input', applyFilter);
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyFilter(); } });
+  }
+  var clr = document.getElementById('qclr');
+  if (clr) clr.addEventListener('click', function () {
+    if (q) q.value = '';
+    filter = 'all';
+    Array.prototype.slice.call(document.querySelectorAll('.fbtn')).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-f') === 'all'); });
+    applyFilter();
+  });
+  applyFilter();
+
+  // ---------- 点任务号 = 复制 ----------
+  document.addEventListener('click', function (e) {
+    var t2 = e.target && e.target.closest ? e.target.closest('.tid') : null;
+    if (!t2) return;
+    var id = t2.getAttribute('data-id') || t2.textContent;
+    var restore = function () {
+      var old = t2.getAttribute('data-label') || t2.textContent;
+      t2.textContent = (DICT[lang()] || DICT.en)['card.copied'] || 'copied';
+      setTimeout(function () { t2.textContent = old; }, 1000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(restore, restore);
+    else restore();
+  });
+
   var btn = document.getElementById('langbtn');
   if (btn) btn.addEventListener('click', function () { apply(lang() === 'zh' ? 'en' : 'zh'); });
   apply(lang());
